@@ -1,0 +1,15 @@
+#!/sbin/sh
+# Unpack the zip and run the installer with the bundled arm64 busybox
+# (MT6886's big cores have no 32-bit mode, so no 32-bit busybox here).
+# Args from recovery: $1=api $2=outfd $3=zipfile
+OUTFD=$2
+ZIP=$3
+TMP=/dev/tmp/zirconsplash
+rm -rf "$TMP"
+mkdir -p "$TMP"
+if ! unzip -o "$ZIP" -d "$TMP" >/dev/null 2>&1; then
+  echo "ui_print ! Could not unpack the zip. Nothing was flashed." > /proc/self/fd/$OUTFD
+  exit 1
+fi
+chmod 755 "$TMP/bin/busybox"
+ZS_TMP=$TMP exec "$TMP/bin/busybox" sh "$TMP/META-INF/com/google/android/updater-script" "$@"

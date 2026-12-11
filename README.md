@@ -11,6 +11,8 @@ Custom boot logo for the **Redmi K20 Pro / Mi 9T Pro (`raphael`)**, flashable fr
 - Fastboot and "system destroyed" screens stay stock
 
 > ⚠️ **Only for raphael.** The installer refuses to flash on any other device.
+>
+> Looking for the **Redmi Note 13 Pro+ (`zircon`)**? See [below](#redmi-note-13-pro-zircon).
 
 ## Download
 
@@ -48,7 +50,82 @@ Requirements: `python3` with Pillow and `zip`. The Poppins font is bundled in `a
 
 You can also zip it by hand: `zip -r RRSplash-raphael.zip META-INF cache`.
 
-## Repository layout
+## Redmi Note 13 Pro+ (`zircon`)
+
+<p align="center"><img src="zircon/preview.png" width="300" alt="zircon boot logo preview"></p>
+
+The same design, laid out for zircon's 1220×2712 panel. The lock icon sits lower so the punch-hole
+camera doesn't cover it. Everything for zircon is in [`zircon/`](zircon).
+
+> ⚠️ **Only for zircon** (Redmi Note 13 Pro+, MediaTek MT6886). The installer refuses any other device.
+> **Not yet tried on a real phone:** so far it has only been tested against synthetic logo images.
+> If it refuses to flash, nothing was changed. Please open an issue with the log.
+
+### How it differs from raphael
+
+zircon is a MediaTek phone. Its `logo` partition holds **every** bootloader picture (boot logo,
+charging animation, battery digits…) as zlib-compressed raw frames behind one table. Shipping a whole
+`logo.img` would replace those pictures with ones from a different firmware build. Instead, the zip
+**patches your own partition** while it flashes:
+
+1. checks the device is `zircon`
+2. finds `logo` (or `logo_a` / `logo_b`, using the active slot)
+3. reads it and checks it is a MediaTek logo image (magic `0x58881688`, `LOGO` name, sane table)
+4. unpacks frame 0 (the boot logo) and works out its format from its size and first pixel:
+   1220×2712 32-bit with alpha last or first, or RGB565. **Any other result aborts with nothing written.**
+5. builds the new image: the original header and table, the new frame 0, every other frame copied byte for byte
+6. checks the new image is well formed and fits the partition
+7. backs up the partition to `/sdcard/logo_backup.img` (or `logo_a_backup.img`…), only once, and
+   **refuses to flash if it can't save a backup**
+8. writes the new image, reads it back to compare, and puts the original back if they differ
+
+It brings its own static **arm64** busybox (Ubuntu `busybox-static` 1.36.1). The 32-bit busybox the
+raphael zip uses may not run on MT6886: its Cortex-A715 cores have no 32-bit mode.
+
+Every colour in the picture has equal red and blue values, so it looks the same whether the bootloader
+reads pixels as BGRA or RGBA. Only frame 0 is replaced. If your bootloader shows a separate picture for
+unlocked boot, fastboot or charging, those stay stock.
+
+### Install / restore
+
+Flash `RRSplash-zircon.zip` from a recovery for zircon (TWRP / OrangeFox) with internal storage
+decrypted, then reboot. To restore:
+
+```sh
+fastboot flash logo logo_backup.img        # or logo_a / logo_b, matching the backup's name
+```
+
+To patch on a PC instead (for example with a `logo.img` from the fastboot ROM):
+
+```sh
+python3 zircon/tools/mtklogo.py info  logo.img                    # list the pictures
+python3 zircon/tools/mtklogo.py patch logo.img zircon/boot_logo_1220x2712.png logo-rr.img
+fastboot flash logo logo-rr.img
+```
+
+### Build and test
+
+```sh
+zircon/build.sh                    # -> out/RRSplash-zircon.zip
+zircon/tools/test.sh               # runs the installer against synthetic logo partitions
+QEMU=1 zircon/tools/test.sh        # same, but with the bundled arm64 busybox (needs qemu-user-static)
+```
+
+The test checks that the installer's output matches `mtklogo.py patch` byte for byte for each pixel
+format, that flashing twice gives the same result, and that wrong devices, non-MediaTek data and
+unknown frame sizes are refused without touching the partition.
+
+| Path | Contents |
+|---|---|
+| `zircon/META-INF/com/google/android/update-binary` | Unpacks the zip, starts the bundled busybox |
+| `zircon/META-INF/com/google/android/updater-script` | On-device patcher (steps above) |
+| `zircon/bin/busybox` | Static arm64 busybox 1.36.1 (GPL-2.0, see `busybox.COPYING`) |
+| `zircon/boot_logo_1220x2712.png` | Final boot picture |
+| `zircon/tools/make.py` | Composes the 1220×2712 boot picture |
+| `zircon/tools/mtklogo.py` | MediaTek logo tool: payloads, PC-side patch, info, test images |
+| `zircon/tools/test.sh` | Installer test harness |
+
+## Repository layout (raphael)
 
 | Path | Contents |
 |---|---|
@@ -85,4 +162,6 @@ Xiaomi `LOGO!!!!` format: zeros up to `0x4000`, then the magic `LOGO!!!!` follow
   Android is a trademark of Google LLC.
 - [Poppins](https://fonts.google.com/specimen/Poppins) font: The Poppins Project Authors, SIL Open Font License 1.1.
 - Installer `update-binary` and busybox: topjohnwu (Magisk).
+- zircon busybox: [BusyBox](https://busybox.net/) (GPL-2.0), Ubuntu `busybox-static` 1:1.36.1-6ubuntu3.1 arm64 build; source: Ubuntu package `busybox` of the same version.
+- zircon panel size from Xiaomi's [kernel source](https://github.com/MiCode/Xiaomi_Kernel_OpenSource/tree/zircon-t-oss).
 - Based on the original EvoSplash zip for raphael.

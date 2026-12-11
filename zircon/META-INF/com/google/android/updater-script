@@ -1,0 +1,144 @@
+#!/sbin/sh
+# Resurrection Remix bootsplash for Redmi Note 13 Pro+ (zircon, MediaTek MT6886)
+#
+# MediaTek keeps every bootloader picture (boot logo, charging animation,
+# digits, ...) in one logo partition. This script reads YOUR logo partition,
+# replaces only frame 0 (the boot logo) and keeps every other frame byte for
+# byte, so it works whatever firmware version you are on.
+# Args from update-binary: $1=api $2=outfd $3=zipfile
+OUTFD=$2
+TMP=${ZS_TMP:-/dev/tmp/zirconsplash}
+SDCARD=${ZS_SDCARD:-/sdcard}
+W=1220
+H=2712
+
+ui_print() { echo "ui_print $1" > /proc/self/fd/$OUTFD; echo "ui_print" > /proc/self/fd/$OUTFD; }
+abort() { ui_print "! $1"; ui_print "! Nothing was flashed."; exit 1; }
+
+# Use the bundled busybox applets first (recovery still provides getprop).
+if [ -z "$ZS_NO_BB" ]; then
+  mkdir -p "$TMP/xbin"
+  "$TMP/bin/busybox" --install -s "$TMP/xbin" 2>/dev/null || abort "Bundled busybox does not run"
+  PATH=$TMP/xbin:$PATH
+fi
+
+u32() { od -An -tu4 -j "$2" -N 4 "$1" | tr -d ' \n'; }        # little-endian u32 at offset
+w32() { printf "$(printf '\\%03o\\%03o\\%03o\\%03o' $(($1 & 255)) $(($1 >> 8 & 255)) $(($1 >> 16 & 255)) $(($1 >> 24 & 255)))"; }
+slice() { tail -c +$(($2 + 1)) "$1" | head -c "$3"; }          # bytes [off, off+len) of a file
+fsize() { wc -c < "$1" | tr -d ' '; }
+# Inflate a zlib stream from stdin: rewrap it as gzip. gunzip then complains
+# about the trailer, but only after all the data is out; sizes are checked.
+inflate() { { printf '\037\213\010\000\000\000\000\000\000\003'; tail -c +3; } | gunzip -c 2>/dev/null; }
+
+ui_print "*************************************"
+ui_print "  Bootsplash for Redmi Note 13 Pro+  "
+ui_print "*************************************"
+
+# 1. Device check
+DEV="$(getprop ro.product.device) $(getprop ro.build.product) $(getprop ro.product.vendor.device)"
+case "$DEV" in
+  *zircon*) ui_print "- Device: zircon OK" ;;
+  *) abort "Unsupported device ($DEV). Only for zircon." ;;
+esac
+
+# 2. Find the logo partition (plain, or the active slot's on A/B layouts)
+SLOT=$(getprop ro.boot.slot_suffix)
+PART=$ZS_PART
+if [ -z "$PART" ]; then
+  for n in logo ${SLOT:+logo$SLOT}; do
+    for d in /dev/block/by-name /dev/block/bootdevice/by-name /dev/block/platform/bootdevice/by-name; do
+      [ -e "$d/$n" ] && { PART=$d/$n; break 2; }
+    done
+  done
+fi
+[ -z "$PART" ] && abort "logo partition not found"
+ui_print "- Partition: $PART"
+PSZ=$(blockdev --getsize64 "$PART" 2>/dev/null) || PSZ=""
+[ -z "$PSZ" ] && [ -f "$PART" ] && PSZ=$(fsize "$PART")
+[ -n "$PSZ" ] || abort "Cannot read the size of $PART"
+
+# 3. Read and check the current logo
+S=$TMP/stock.img
+dd if="$PART" of="$S" bs=1048576 2>/dev/null || abort "Cannot read $PART"
+[ "$(u32 "$S" 0)" = "$((0x58881688))" ] || abort "Not a MediaTek logo image (bad magic)"
+[ "$(slice "$S" 8 4)" = "LOGO" ] || abort "Not a MediaTek logo image (no LOGO name)"
+SIZE=$(u32 "$S" 4)
+COUNT=$(u32 "$S" 512)
+O0=$(u32 "$S" 520)
+O1=$(u32 "$S" 524)
+[ "$(u32 "$S" 516)" = "$SIZE" ] || abort "Logo table size does not match the header"
+[ "$COUNT" -ge 2 ] && [ "$COUNT" -le 1000 ] || abort "Unexpected image count: $COUNT"
+[ "$O0" = "$((8 + 4 * COUNT))" ] && [ "$O1" -gt "$O0" ] && [ "$O1" -lt "$SIZE" ] || abort "Bad logo table"
+[ $((512 + SIZE)) -le "$PSZ" ] || abort "Logo data larger than the partition"
+ui_print "- Logo image: $COUNT pictures, $SIZE bytes"
+
+# 4. Work out frame 0's pixel format
+slice "$S" $((512 + O0)) $((O1 - O0)) > "$TMP/frame0.z"
+N=$(inflate < "$TMP/frame0.z" | wc -c | tr -d ' ')
+FIRST=$(inflate < "$TMP/frame0.z" | head -c 4 | od -An -tx1 | tr -d ' \n')
+FMT=""
+if [ "$N" = "$((W * H * 2))" ]; then
+  FMT=16
+elif [ "$N" = "$((W * H * 4))" ]; then
+  case "$FIRST" in
+    ff??????) case "$FIRST" in ??????ff) ;; *) FMT=32_a0ff ;; esac ;;
+    ??????ff) FMT=32_a3ff ;;
+  esac
+fi
+[ -n "$FMT" ] || abort "Unknown boot logo format ($N bytes, first pixel $FIRST)"
+ui_print "- Boot logo: ${W}x${H}, format $FMT"
+
+# 5. Build the new logo image: same header and table, new frame 0, rest copied
+P=$TMP/img/$FMT.z
+[ -f "$P" ] || abort "Payload $FMT missing from zip"
+[ "$(inflate < "$P" | wc -c | tr -d ' ')" = "$N" ] || abort "Payload $FMT is damaged"
+DELTA=$(($(fsize "$P") - (O1 - O0)))
+NSIZE=$((SIZE + DELTA))
+[ $((512 + NSIZE)) -le "$PSZ" ] || abort "New logo ($((512 + NSIZE))) larger than the partition ($PSZ)"
+NEW=$TMP/new.img
+{
+  head -c 4 "$S"; w32 $NSIZE; slice "$S" 8 504
+  w32 "$COUNT"; w32 $NSIZE; w32 "$O0"
+  i=1
+  while [ $i -lt "$COUNT" ]; do
+    w32 $(($(u32 "$S" $((520 + 4 * i))) + DELTA))
+    i=$((i + 1))
+  done
+  cat "$P"
+  slice "$S" $((512 + O1)) $((SIZE - O1))
+} > "$NEW"
+NLEN=$(fsize "$NEW")
+[ "$NLEN" = "$((512 + NSIZE))" ] || abort "Built image has the wrong size"
+slice "$S" $((512 + O1)) $((SIZE - O1)) > "$TMP/rest.ref"
+slice "$NEW" $((512 + O1 + DELTA)) $((SIZE - O1)) | cmp -s - "$TMP/rest.ref" || abort "Self-check failed (frames 1+)"
+[ "$(u32 "$NEW" $((512 + 4 + 4 * COUNT)))" = "$(($(u32 "$S" $((516 + 4 * COUNT))) + DELTA))" ] || abort "Self-check failed (table)"
+ui_print "- New image built and checked ($NLEN bytes)"
+
+# 6. Back up the current partition (once; never overwrite an earlier backup)
+BK=$SDCARD/$(basename "$PART")_backup.img
+if [ -f "$BK" ]; then
+  ui_print "- Backup already exists: $BK"
+else
+  [ -d "$SDCARD" ] && touch "$SDCARD/.zs_test" 2>/dev/null && rm -f "$SDCARD/.zs_test" \
+    || abort "Internal storage not available for the backup. Decrypt / mount data first."
+  dd if="$PART" of="$BK" bs=1048576 2>/dev/null && cmp -s "$BK" "$S" || abort "Backup failed"
+  ui_print "- Backup saved: $BK"
+fi
+
+# 7. Flash and verify; on a failed verify put the original back
+ui_print "- Flashing bootsplash..."
+dd if="$NEW" of="$PART" bs=4096 conv=notrunc,fsync 2>/dev/null || abort "Write failed"
+sync
+if head -c "$NLEN" "$PART" | cmp -s - "$NEW"; then
+  ui_print "- Verified OK"
+else
+  dd if="$S" of="$PART" bs=4096 conv=notrunc,fsync 2>/dev/null; sync
+  if head -c "$PSZ" "$PART" | cmp -s - "$S"; then
+    abort "Verify failed; the original logo was put back"
+  fi
+  ui_print "! Verify failed and the restore did not read back correctly!"
+  ui_print "! Restore with: fastboot flash $(basename "$PART") $(basename "$BK")"
+  exit 1
+fi
+ui_print "- Done. Reboot to see the new logo."
+exit 0
