@@ -522,6 +522,9 @@ AMOLED_OVERRIDES = {
     "chat_wallpaper": "#FF000000",
     "divider": "#26FFFFFF",
     "chats_menuBackground": "#FF000000",
+    # dark pills vanish on black: use a faint light glass instead
+    "chat_serviceBackground": "#2EFFFFFF",
+    "chat_serviceBackgroundSelected": "#4DFFFFFF",
 }
 
 LIGHT_WALLPAPER = dict(

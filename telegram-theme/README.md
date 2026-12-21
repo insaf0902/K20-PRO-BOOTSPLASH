@@ -11,7 +11,19 @@ blurred wallpaper that is built into each theme file. The accent is a system blu
 | Dark | `LiquidGlassDark.attheme` | Smoked glass over a deep blue, violet, teal and magenta wallpaper; your messages are see-through blue to indigo |
 | AMOLED | `LiquidGlassAMOLED.attheme` | True-black screens, menus and pop-ups (those pixels switch off), with dim colour glows in the chat wallpaper and the same smoked glass |
 
-<img src="wallpaper_preview.jpg" width="180"> <img src="wallpaper_preview_dark.jpg" width="180"> <img src="wallpaper_preview_amoled.jpg" width="180">
+## Previews
+These are mock-ups drawn with each theme's real colours and wallpaper, not captures
+of the Telegram app. In the chat, a message is scrolling under the header to show how
+it looks with Telegram's blur on.
+
+**Light**
+![Light](previews/light.png)
+
+**Dark**
+![Dark](previews/dark.png)
+
+**AMOLED**
+![AMOLED](previews/amoled.png)
 
 ## Install
 1. Copy one of the `.attheme` files to your phone.
@@ -46,4 +58,10 @@ alpha gives clearer glass. Then run:
 ```sh
 pip install pillow numpy
 python3 build_theme.py   # builds all three themes
+```
+
+To redraw the previews (needs Node with Playwright):
+
+```sh
+python3 make_previews.py && node shot.js
 ```
