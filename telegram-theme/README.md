@@ -5,6 +5,13 @@ bubbles, service pills, the input bar and menus use see-through colours over a s
 blurred wallpaper that is built into each theme file. The accent is a system blue
 (`#0A84FF`) and toggles are green.
 
+Each wallpaper has **liquid-glass drops** on it: clear, merged shapes that bend and
+deepen the colours behind them. Each drop has a bright rim on the side facing the light,
+a faint rainbow at the edge, and a soft shadow. In AMOLED the drops are only outlines,
+so the black around them stays true black.
+
+<img src="wallpaper_preview.jpg" width="180"> <img src="wallpaper_preview_dark.jpg" width="180"> <img src="wallpaper_preview_amoled.jpg" width="180">
+
 | Theme | File | Look |
 |---|---|---|
 | Light | `LiquidGlassLight.attheme` | Frosted white glass over a pastel wallpaper |
@@ -42,8 +49,8 @@ turn it on yourself:
 - If your Telegram version has no blur option, the bars still look see-through, but the
   messages behind them aren't blurred.
 
-The chat wallpapers are already blurred in the image itself, so they look the same
-whether or not the blur is on.
+The wallpapers are drawn into the theme files, so they look the same whether or not
+the blur is on.
 
 ## For the best glass look
 - **Settings → Chat Settings**: set the corner radius to its highest value.
@@ -52,7 +59,8 @@ whether or not the blur is on.
 Edit the palette at the top of `build_theme.py`. The dark theme is made from the light
 one through `DARK_REMAP`, with per-key changes in `DARK_OVERRIDES`. The AMOLED theme is made
 from the dark one the same way (`AMOLED_REMAP`, `AMOLED_OVERRIDES`). `GLASS_BAR` sets how
-see-through the chat bars are. Colours are `#AARRGGBB`, and a lower
+see-through the chat bars are. `GLASS_SHAPES` sets where the glass drops sit and how big they
+are, and the `glass=` settings on each wallpaper set rim brightness, tint and shadow. Colours are `#AARRGGBB`, and a lower
 alpha gives clearer glass. Then run:
 
 ```sh
