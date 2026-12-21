@@ -116,6 +116,13 @@ C = {
     "actionBarTabSelector": "#140A84FF",
     "actionBarWhiteSelector": "#140A84FF",
     "actionBarBrowser": GLASS_BAR,
+    # ---- glass bottom tab bar (Chats / Contacts / Settings / Profile) ------
+    # Key names come from a community report on Telegram's glass redesign:
+    # unset, the selected tab falls back to chat_messagePanelSend. Telegram
+    # ignores keys it does not know, so these are harmless if names differ.
+    "glass_targetMainTabs": "#FFF7F8FE",   # the tint the frosted bar blends toward
+    "glass_tabSelected": ACCENT,           # selected tab pill
+    "glass_tabSelectedText": ACCENT,       # selected tab icon and label
     # ---- chat list --------------------------------------------------------
     "chats_name": TEXT,
     "chats_secretName": "#FF34C759",
@@ -486,6 +493,8 @@ DARK_REMAP = {
 # Keys whose dark value does not follow from the table above.
 DARK_OVERRIDES = {
     "windowBackgroundWhite": "#FF141827",   # main screen: navy tinted like the glass
+    "glass_targetMainTabs": "#FF232838",    # smoked navy glass for the tab bar
+    "glass_tabSelectedText": "#FF64B5FF",   # a lighter blue reads better on dark glass
     "windowBackgroundGray": "#FF0B0D17",
     "graySection": "#FF0B0D17",
     "chats_pinnedOverlay": "#129C8CFF",
@@ -528,6 +537,7 @@ AMOLED_OVERRIDES = {
     "windowBackgroundGray": "#FF000000",
     "graySection": "#FF000000",
     "chats_pinnedOverlay": "#1A9C8CFF",
+    "glass_targetMainTabs": "#FF141418",    # near-black smoked glass for the tab bar
     "divider": "#26FFFFFF",
     "chats_menuBackground": "#FF000000",
     # dark pills vanish on black: use a faint light glass instead

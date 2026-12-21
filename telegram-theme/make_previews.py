@@ -55,6 +55,10 @@ def css(v):
 
 def page(key, label, c, wall):
     k = lambda name: css(c[name])
+
+    def soft(name, alpha):
+        v = c[name]
+        return css("#%02X%s" % (int(alpha * 255), v[3:]))
     with open(os.path.join(HERE, wall), "rb") as f:
         wall_uri = "data:image/jpeg;base64," + base64.b64encode(f.read()).decode()
 
@@ -121,7 +125,18 @@ body.dk {{ background: #000; }}
   overflow: hidden; text-overflow: ellipsis; }}
 .badge {{ color: {k("chats_unreadCounterText")}; font-size: 12px; font-weight: 600; min-width: 22px;
   height: 22px; border-radius: 11px; display: flex; align-items: center; justify-content: center; padding: 0 6px; }}
-.fab {{ position: absolute; right: 18px; bottom: 22px; width: 56px; height: 56px; border-radius: 50%;
+.tabs-bar {{ position: absolute; left: 14px; right: 14px; bottom: 14px; height: 64px; z-index: 3;
+  border-radius: 32px; display: flex; align-items: center; justify-content: space-around; padding: 0 6px;
+  background: {soft("glass_targetMainTabs", 0.72)};
+  backdrop-filter: blur(18px) saturate(1.8); -webkit-backdrop-filter: blur(18px) saturate(1.8);
+  box-shadow: 0 6px 24px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.55), 0 0 0 1px {k("divider")}; }}
+.tab {{ display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px;
+  color: {k("chats_message")}; padding: 6px 14px; border-radius: 22px; position: relative; }}
+.tab b {{ font-size: 19px; font-weight: 400; line-height: 1; }}
+.tab.on {{ background: {soft("glass_tabSelected", 0.16)}; color: {k("glass_tabSelectedText")}; font-weight: 500; }}
+.tab .cnt {{ position: absolute; top: 0; right: 4px; background: {k("chats_unreadCounter")};
+  color: {k("chats_unreadCounterText")}; font-size: 10px; font-weight: 600; border-radius: 8px; padding: 1px 5px; }}
+.fab {{ position: absolute; right: 18px; bottom: 92px; width: 56px; height: 56px; border-radius: 50%;
   background: {k("chats_actionBackground")}; color: {k("chats_actionIcon")}; font-size: 24px;
   display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,.25); }}
 /* chat */
@@ -169,6 +184,12 @@ body.dk {{ background: #000; }}
     <div class="tabs"><span class="on">All</span><span>Personal</span><span>Work</span><span>Groups</span></div></div>
   {"".join(rows)}
   <div class="fab">✎</div>
+  <div class="tabs-bar">
+    <div class="tab on"><span class="cnt">17</span><b>💬</b>Chats</div>
+    <div class="tab"><b>☺</b>Contacts</div>
+    <div class="tab"><b>⚙</b>Settings</div>
+    <div class="tab"><b>◉</b>Profile</div>
+  </div>
 </div></div>
 <div class="ph"><div class="chat">
   <div class="top hd"><div class="sb"><span>9:41</span><span>▲ ▮</span></div>

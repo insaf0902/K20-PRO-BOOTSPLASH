@@ -46,6 +46,16 @@ only a single background colour, so the glass look there comes from colour:
 - **Header:** the header is see-through, so with blur on, chats scrolling under it look
   frosted.
 
+### Bottom tab bar
+The themes also colour Telegram's floating glass tab bar (Chats, Contacts, Settings,
+Profile): frosted white in Light, smoked navy in Dark and near-black smoked glass in
+AMOLED. The selected tab is blue. Telegram doesn't publish the names of these settings,
+so they come from a community report and may not match your version (see
+`glass_targetMainTabs`, `glass_tabSelected` and `glass_tabSelectedText` in
+`build_theme.py`). If a part of the bar doesn't change, open the theme in Telegram's
+theme editor, tap the palette button, then tap the bar. The editor lists the settings
+that control it.
+
 ### Wallpaper not showing?
 - Re-apply the latest theme file. Earlier versions set a solid chat background colour,
   which Telegram showed in place of the wallpaper.
