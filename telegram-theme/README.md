@@ -1,6 +1,6 @@
 # Liquid Glass: Telegram themes for Android
 
-Light and dark themes for Telegram on Android in the style of "liquid glass". Message
+Light, dark and AMOLED themes for Telegram on Android in the style of "liquid glass". Message
 bubbles, service pills, the input bar and menus use see-through colours over a soft,
 blurred wallpaper that is built into each theme file. The accent is a system blue
 (`#0A84FF`) and toggles are green.
@@ -9,25 +9,41 @@ blurred wallpaper that is built into each theme file. The accent is a system blu
 |---|---|---|
 | Light | `LiquidGlassLight.attheme` | Frosted white glass over a pastel wallpaper |
 | Dark | `LiquidGlassDark.attheme` | Smoked glass over a deep blue, violet, teal and magenta wallpaper; your messages are see-through blue to indigo |
+| AMOLED | `LiquidGlassAMOLED.attheme` | True-black screens, menus and pop-ups (those pixels switch off), with dim colour glows in the chat wallpaper and the same smoked glass |
 
-<img src="wallpaper_preview.jpg" width="180"> <img src="wallpaper_preview_dark.jpg" width="180">
+<img src="wallpaper_preview.jpg" width="180"> <img src="wallpaper_preview_dark.jpg" width="180"> <img src="wallpaper_preview_amoled.jpg" width="180">
 
 ## Install
-1. Copy `LiquidGlassLight.attheme` or `LiquidGlassDark.attheme` to your phone.
+1. Copy one of the `.attheme` files to your phone.
 2. Send it to yourself in **Saved Messages**, then tap the file and choose **Apply**.
    (Or open it from a file manager with Telegram.)
 
+## Blur in chats
+In all three themes the chat header, input bar, pinned-message bar and music player are
+see-through, at about 70–80% opacity. With Telegram's blur on, the messages that scroll
+under them show through as blurred glass. A theme file can't switch the blur on, so
+turn it on yourself:
+
+- **Settings → Power Saving**: keep the effects on (or turn Power Saving off), and make
+  sure the blur option under the interface effects is on. On some phones Telegram turns
+  blur off by default to save performance.
+- If your Telegram version has no blur option, the bars still look see-through, but the
+  messages behind them aren't blurred.
+
+The chat wallpapers are already blurred in the image itself, so they look the same
+whether or not the blur is on.
+
 ## For the best glass look
 - **Settings → Chat Settings**: set the corner radius to its highest value.
-- **Settings → Power Saving**: leave the animation and blur effects on, so the chat header
-  and input bar blur the messages that scroll behind them.
 
 ## Rebuild or tweak
 Edit the palette at the top of `build_theme.py`. The dark theme is made from the light
-one through `DARK_REMAP`, with per-key changes in `DARK_OVERRIDES`. Colours are `#AARRGGBB`, and a lower
+one through `DARK_REMAP`, with per-key changes in `DARK_OVERRIDES`. The AMOLED theme is made
+from the dark one the same way (`AMOLED_REMAP`, `AMOLED_OVERRIDES`). `GLASS_BAR` sets how
+see-through the chat bars are. Colours are `#AARRGGBB`, and a lower
 alpha gives clearer glass. Then run:
 
 ```sh
 pip install pillow numpy
-python3 build_theme.py   # builds both themes
+python3 build_theme.py   # builds all three themes
 ```

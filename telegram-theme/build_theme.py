@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""Builds "Liquid Glass" Light and Dark, Telegram for Android themes (.attheme).
+"""Builds "Liquid Glass" Light, Dark and AMOLED, Telegram for Android themes (.attheme).
 
 The themes lean on translucent (alpha) colours laid over a soft, blurred
 wallpaper that is embedded in the file, so bubbles, panels and service
-messages read like frosted (light) or smoked (dark) glass.
+messages read like frosted (light) or smoked (dark, AMOLED) glass.
+
+The chat header, input bar, pinned bar and player are kept see-through
+(GLASS_BAR), so that Telegram's own in-chat blur shows the messages
+scrolling behind them as blurred glass. A theme cannot switch that blur
+on: it is Telegram's setting (see README).
 
 Usage: python3 build_theme.py
-  -> writes LiquidGlassLight.attheme and LiquidGlassDark.attheme
+  -> writes LiquidGlassLight/Dark/AMOLED.attheme
 """
 import io
 import os
@@ -24,7 +29,7 @@ TEXT_2 = "#FF6E6E73"
 TEXT_3 = "#FF8E8E93"
 GLASS = "#B8FFFFFF"         # frosted white, ~72% opacity
 GLASS_STRONG = "#E6FFFFFF"  # ~90%
-GLASS_BAR = "#EBF7F9FC"
+GLASS_BAR = "#C7F7F9FC"   # ~78%: lets the in-chat blur show through
 SURFACE = "#FFF4F6FA"
 CARD = "#FFFFFFFF"
 HAIRLINE = "#1F3C3C43"
@@ -310,7 +315,7 @@ C = {
     "chat_recordedVoiceDot": "#FFFF3B30",
     "chat_recordVoiceCancel": ACCENT,
     "chat_recordTime": TEXT_2,
-    "chat_emojiPanelBackground": "#F5F4F6FA",
+    "chat_emojiPanelBackground": "#E6F4F6FA",
     "chat_emojiPanelShadowLine": "#0F000000",
     "chat_emojiPanelEmptyText": TEXT_3,
     "chat_emojiPanelIcon": TEXT_3,
@@ -443,8 +448,8 @@ DARK_REMAP = {
     # smoked glass
     "#B8FFFFFF": "#A62A2D38",
     "#E6FFFFFF": "#E62A2C34",
-    "#EBF7F9FC": "#E0141620",
-    "#F5F4F6FA": "#F20F1116",
+    "#C7F7F9FC": "#B8141620",
+    "#E6F4F6FA": "#E60F1116",
     "#F7FBFCFE": "#F71C1E26",
     "#C7D6E9FF": "#B81E58C8",
     "#C7E3DAFF": "#B84A3FC0",
@@ -489,6 +494,36 @@ DARK_OVERRIDES = {
     "listSelectorSDK21": "#1FFFFFFF",
 }
 
+# ---- AMOLED variant --------------------------------------------------------
+# Built from the dark theme: every solid surface becomes true black, so
+# unlit pixels stay off; the glass keeps a faint tint over a black wallpaper
+# with small, dim glows.
+AMOLED_REMAP = {
+    "#FF0B0D12": "#FF000000",
+    "#FF15171D": "#FF000000",
+    "#FF0E1118": "#FF000000",
+    "#FF1A1C22": "#FF000000",
+    "#FF1A2233": "#FF0A1020",
+    "#B8141620": "#B3000000",
+    "#E60F1116": "#E6000000",
+    "#F71C1E26": "#F70E0E12",
+    "#E62A2C34": "#E61C1C22",
+    "#A62A2D38": "#99222430",
+    "#D9343848": "#D92C3040",
+    "#FF2C2C2E": "#FF1C1C1E",
+    "#FF39393D": "#FF2C2C2E",
+    "#FF3A3A3C": "#FF2C2C2E",
+    "#59000000": "#73000000",
+}
+
+AMOLED_OVERRIDES = {
+    "windowBackgroundWhite": "#FF000000",
+    "windowBackgroundGray": "#FF000000",
+    "chat_wallpaper": "#FF000000",
+    "divider": "#26FFFFFF",
+    "chats_menuBackground": "#FF000000",
+}
+
 LIGHT_WALLPAPER = dict(
     base=(238, 243, 251), sheen=18, blobs=[
         ((0.15, 0.12), 0.55, (170, 205, 255)),   # sky blue
@@ -508,13 +543,28 @@ DARK_WALLPAPER = dict(
     ])
 
 
+AMOLED_WALLPAPER = dict(
+    base=(0, 0, 0), sheen=0, grain=0, falloff=3.0, black_floor=3, blobs=[
+        ((0.10, 0.08), 0.40, (16, 40, 110)),     # blue
+        ((0.95, 0.35), 0.35, (52, 20, 96)),      # violet
+        ((0.05, 0.70), 0.35, (6, 56, 60)),       # teal
+        ((0.90, 0.92), 0.40, (80, 16, 56)),      # magenta
+    ])
+
+
+def amoled_colours():
+    a = {k: AMOLED_REMAP.get(v, v) for k, v in dark_colours().items()}
+    a.update(AMOLED_OVERRIDES)
+    return a
+
+
 def dark_colours():
     d = {k: DARK_REMAP.get(v, v) for k, v in C.items()}
     d.update(DARK_OVERRIDES)
     return d
 
 
-def make_wallpaper(base, blobs, sheen, w=1080, h=2340, seed=26):
+def make_wallpaper(base, blobs, sheen, grain=2, falloff=1.6, black_floor=0, w=1080, h=2340, seed=26):
     """Soft blurred colour blobs on a plain base: the 'liquid' backdrop."""
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     img = np.ones((h, w, 3), np.float32) * np.array(base, np.float32)
@@ -522,7 +572,7 @@ def make_wallpaper(base, blobs, sheen, w=1080, h=2340, seed=26):
         cx, cy = cx * w, cy * h
         rad = r * w
         d2 = ((xx - cx) ** 2 + (yy - cy) ** 2) / (rad * rad)
-        a = np.exp(-d2 * 1.6)[..., None] * 0.85
+        a = np.exp(-d2 * falloff)[..., None] * 0.85
         img = img * (1 - a) + np.array(col, np.float32) * a
     # glossy diagonal sheen
     band = np.clip(1 - np.abs((xx / w - yy / h * 0.45) - 0.35) * 3.0, 0, 1)
@@ -530,8 +580,14 @@ def make_wallpaper(base, blobs, sheen, w=1080, h=2340, seed=26):
     im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
     im = im.filter(ImageFilter.GaussianBlur(40))
     # subtle film grain stops banding on AMOLED/LCD panels
-    grain = np.random.default_rng(seed).integers(-2, 3, (h, w, 1), dtype=np.int16)
-    im = Image.fromarray(np.clip(np.array(im, np.int16) + grain, 0, 255).astype(np.uint8))
+    if black_floor:
+        # snap near-black to true black so those pixels switch off on OLED
+        px = np.array(im)
+        px[px.max(axis=2) < black_floor] = 0
+        im = Image.fromarray(px)
+    if grain:
+        g = np.random.default_rng(seed).integers(-grain, grain + 1, (h, w, 1), dtype=np.int16)
+        im = Image.fromarray(np.clip(np.array(im, np.int16) + g, 0, 255).astype(np.uint8))
     buf = io.BytesIO()
     im.save(buf, "JPEG", quality=90, optimize=True)
     return im, buf.getvalue()
@@ -553,6 +609,8 @@ def main():
     write_theme("LiquidGlassLight.attheme", C, LIGHT_WALLPAPER, "wallpaper_preview.jpg")
     write_theme("LiquidGlassDark.attheme", dark_colours(), DARK_WALLPAPER,
                 "wallpaper_preview_dark.jpg")
+    write_theme("LiquidGlassAMOLED.attheme", amoled_colours(), AMOLED_WALLPAPER,
+                "wallpaper_preview_amoled.jpg")
 
 
 if __name__ == "__main__":
