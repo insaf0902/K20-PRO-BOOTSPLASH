@@ -37,6 +37,15 @@ it looks with Telegram's blur on.
 2. Send it to yourself in **Saved Messages**, then tap the file and choose **Apply**.
    (Or open it from a file manager with Telegram.)
 
+### Wallpaper not showing?
+- Re-apply the latest theme file. Earlier versions set a solid chat background colour,
+  which Telegram showed in place of the wallpaper.
+- If you once picked a wallpaper yourself, Telegram may keep it. Go to **Settings →
+  Chat Settings → Change Wallpaper** and choose the theme's wallpaper, which is
+  usually first in the list.
+- A channel or chat can have its own wallpaper. Check that chat's own wallpaper option
+  in its menu.
+
 ## Blur in chats
 In all three themes the chat header, input bar, pinned-message bar and music player are
 see-through, at about 70–80% opacity. With Telegram's blur on, the messages that scroll

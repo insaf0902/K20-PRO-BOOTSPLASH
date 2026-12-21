@@ -270,7 +270,8 @@ C = {
     "chat_serviceText": "#FF3A3A3C",
     "chat_serviceLink": ACCENT,
     "chat_serviceIcon": "#FF3A3A3C",
-    "chat_wallpaper": "#FFEAF0FA",
+    # No "chat_wallpaper" key: Telegram uses that solid colour in place of
+    # the wallpaper image built into the file, so the image would not show.
     "chat_selectedBackground": "#260A84FF",
     "chat_unreadMessagesStartBackground": GLASS,
     "chat_unreadMessagesStartText": ACCENT,
@@ -491,7 +492,6 @@ DARK_OVERRIDES = {
     "chat_outAudioSeekbar": "#40FFFFFF",
     "chat_outVoiceSeekbar": "#40FFFFFF",
     "chat_outAudioProgress": "#FF1E58C8",
-    "chat_wallpaper": "#FF0A0C14",
     "chat_unreadMessagesStartText": "#FF64D2FF",
     "chat_textSelectBackground": "#590A84FF",
     "listSelectorSDK21": "#1FFFFFFF",
@@ -522,7 +522,6 @@ AMOLED_REMAP = {
 AMOLED_OVERRIDES = {
     "windowBackgroundWhite": "#FF000000",
     "windowBackgroundGray": "#FF000000",
-    "chat_wallpaper": "#FF000000",
     "divider": "#26FFFFFF",
     "chats_menuBackground": "#FF000000",
     # dark pills vanish on black: use a faint light glass instead

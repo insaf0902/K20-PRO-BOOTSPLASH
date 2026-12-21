@@ -222,7 +222,6 @@ chat_serviceBackgroundSelected=#80000000
 chat_serviceText=#FFF2F2F7
 chat_serviceLink=#FF0A84FF
 chat_serviceIcon=#FFF2F2F7
-chat_wallpaper=#FF0A0C14
 chat_selectedBackground=#260A84FF
 chat_unreadMessagesStartBackground=#A62A2D38
 chat_unreadMessagesStartText=#FF64D2FF
