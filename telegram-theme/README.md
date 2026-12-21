@@ -37,6 +37,15 @@ it looks with Telegram's blur on.
 2. Send it to yourself in **Saved Messages**, then tap the file and choose **Apply**.
    (Or open it from a file manager with Telegram.)
 
+## Main screen
+Telegram shows wallpapers only inside chats. Its main screen (the chat list) can have
+only a single background colour, so the glass look there comes from colour:
+- **Background:** the chat list is tinted to match the glass, icy lavender in Light and
+  deep navy in Dark. AMOLED stays true black.
+- **Pinned chats:** pinned chats sit on a faint violet glass strip.
+- **Header:** the header is see-through, so with blur on, chats scrolling under it look
+  frosted.
+
 ### Wallpaper not showing?
 - Re-apply the latest theme file. Earlier versions set a solid chat background colour,
   which Telegram showed in place of the wallpaper.

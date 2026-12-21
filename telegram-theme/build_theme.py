@@ -34,7 +34,8 @@ GLASS = "#B8FFFFFF"         # frosted white, ~72% opacity
 GLASS_STRONG = "#E6FFFFFF"  # ~90%
 GLASS_BAR = "#C7F7F9FC"   # ~78%: lets the in-chat blur show through
 SURFACE = "#FFF4F6FA"
-CARD = "#FFFFFFFF"
+CARD = "#FFF3F4FC"          # icy lavender: main screen and cards, tinted like the glass
+CARD_UNDER = "#FFE7EBF7"    # a shade deeper, behind cards and section headers
 HAIRLINE = "#1F3C3C43"
 OUT_BUBBLE = "#C7D6E9FF"    # tinted glass
 OUT_BUBBLE_2 = "#C7E3DAFF"
@@ -42,7 +43,7 @@ OUT_BUBBLE_2 = "#C7E3DAFF"
 C = {
     # ---- window / lists ---------------------------------------------------
     "windowBackgroundWhite": CARD,
-    "windowBackgroundGray": SURFACE,
+    "windowBackgroundGray": CARD_UNDER,
     "windowBackgroundWhiteBlackText": TEXT,
     "windowBackgroundWhiteGrayText": TEXT_3,
     "windowBackgroundWhiteGrayText2": TEXT_3,
@@ -61,7 +62,7 @@ C = {
     "windowBackgroundWhiteHintText": TEXT_3,
     "windowBackgroundChecked": ACCENT,
     "windowBackgroundCheckText": "#FFFFFFFF",
-    "graySection": SURFACE,
+    "graySection": CARD_UNDER,
     "graySectionText": TEXT_2,
     "divider": HAIRLINE,
     "listSelectorSDK21": "#140A84FF",
@@ -127,7 +128,7 @@ C = {
     "chats_actionMessage": ACCENT,
     "chats_draft": "#FFFF3B30",
     "chats_date": TEXT_3,
-    "chats_pinnedOverlay": "#0A0A84FF",
+    "chats_pinnedOverlay": "#127A6CF0",   # pinned chats: a faint violet glass strip
     "chats_pinnedIcon": "#FFC7C7CC",
     "chats_tabletSelectedOverlay": "#140A84FF",
     "chats_unreadCounter": ACCENT,
@@ -484,7 +485,10 @@ DARK_REMAP = {
 
 # Keys whose dark value does not follow from the table above.
 DARK_OVERRIDES = {
-    "windowBackgroundWhite": "#FF15171D",
+    "windowBackgroundWhite": "#FF141827",   # main screen: navy tinted like the glass
+    "windowBackgroundGray": "#FF0B0D17",
+    "graySection": "#FF0B0D17",
+    "chats_pinnedOverlay": "#129C8CFF",
     "chat_serviceBackgroundSelected": "#80000000",
     "chat_outSentCheckRead": "#FF9FCBFF",
     "chat_outSentCheckReadSelected": "#FF9FCBFF",
@@ -522,6 +526,8 @@ AMOLED_REMAP = {
 AMOLED_OVERRIDES = {
     "windowBackgroundWhite": "#FF000000",
     "windowBackgroundGray": "#FF000000",
+    "graySection": "#FF000000",
+    "chats_pinnedOverlay": "#1A9C8CFF",
     "divider": "#26FFFFFF",
     "chats_menuBackground": "#FF000000",
     # dark pills vanish on black: use a faint light glass instead

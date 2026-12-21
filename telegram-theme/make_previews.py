@@ -59,16 +59,17 @@ def page(key, label, c, wall):
         wall_uri = "data:image/jpeg;base64," + base64.b64encode(f.read()).decode()
 
     rows = []
-    for name, msg, time, unread, colour, muted in CHATS:
+    for i, (name, msg, time, unread, colour, muted) in enumerate(CHATS):
+        pinned = i < 2   # the first two chats are pinned
         badge = ""
         if unread:
             bg = k("chats_unreadCounterMuted") if muted else k("chats_unreadCounter")
             badge = f'<span class="badge" style="background:{bg}">{unread}</span>'
         rows.append(f'''
-        <div class="row">
+        <div class="row" style="background:{k("chats_pinnedOverlay") if pinned else "transparent"}">
           <div class="av" style="background:{k("avatar_background" + colour)}">{name[0]}</div>
           <div class="rt">
-            <div class="l1"><span class="nm">{name}</span><span class="dt">{time}</span></div>
+            <div class="l1"><span class="nm">{name}</span><span class="dt">{"📌 " if pinned else ""}{time}</span></div>
             <div class="l2"><span class="ms">{msg}</span>{badge}</div>
           </div>
         </div>''')
