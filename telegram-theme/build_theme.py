@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Builds "Liquid Glass Light", a Telegram for Android theme (.attheme).
+"""Builds "Liquid Glass" Light and Dark, Telegram for Android themes (.attheme).
 
-The theme leans on translucent (alpha) colours laid over a soft, blurred
-pastel wallpaper that is embedded in the file, so bubbles, panels and
-service messages read like frosted glass.
+The themes lean on translucent (alpha) colours laid over a soft, blurred
+wallpaper that is embedded in the file, so bubbles, panels and service
+messages read like frosted (light) or smoked (dark) glass.
 
-Usage: python3 build_theme.py  ->  writes LiquidGlassLight.attheme
+Usage: python3 build_theme.py
+  -> writes LiquidGlassLight.attheme and LiquidGlassDark.attheme
 """
 import io
 import os
@@ -14,7 +15,6 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "LiquidGlassLight.attheme")
 
 # ---- palette -------------------------------------------------------------
 ACCENT = "#FF0A84FF"        # iOS-style system blue
@@ -419,17 +419,105 @@ C = {
 }
 
 
-def make_wallpaper(w=1080, h=2340, seed=26):
-    """Soft blurred colour blobs on a pale base: the 'liquid' backdrop."""
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    img = np.ones((h, w, 3), np.float32) * np.array([238, 243, 251], np.float32)
-    blobs = [
+# ---- dark variant ----------------------------------------------------------
+# The dark theme is the light one with every colour value swapped through
+# this table (same role -> dark equivalent). Pure white is left out on
+# purpose: it is mostly text/icons on the accent colour, which stay white.
+DARK_REMAP = {
+    # text
+    "#FF1C1C1E": "#FFF2F2F7",
+    "#FF6E6E73": "#FFAEAEB2",
+    "#FF8E8E93": "#FF8D8D96",
+    "#FF3A3A3C": "#FFF2F2F7",
+    # accent shades
+    "#FF0070E0": "#FF409CFF",
+    "#FF0062CC": "#FF9FCBFF",
+    "#FF5E7FA8": "#FFA3BCE0",
+    "#FF3C8CE6": "#FF7FB6FF",
+    # surfaces
+    "#FFF4F6FA": "#FF0B0D12",
+    "#FFFBFCFE": "#FF15171D",
+    "#FFE6EEFB": "#FF1A2233",
+    "#FFEAF0FA": "#FF0E1118",
+    "#FFEEF0F5": "#FF1A1C22",
+    # smoked glass
+    "#B8FFFFFF": "#A62A2D38",
+    "#E6FFFFFF": "#E62A2C34",
+    "#EBF7F9FC": "#E0141620",
+    "#F5F4F6FA": "#F20F1116",
+    "#F7FBFCFE": "#F71C1E26",
+    "#C7D6E9FF": "#B81E58C8",
+    "#C7E3DAFF": "#B84A3FC0",
+    "#D9EAF2FF": "#D9343848",
+    "#E0C2DCFF": "#E02A6AD0",
+    # lines, shadows, overlays
+    "#1F3C3C43": "#1FFFFFFF",
+    "#0F000000": "#33000000",
+    "#14000000": "#40000000",
+    "#0A000000": "#14FFFFFF",
+    "#33000000": "#33FFFFFF",
+    "#14767680": "#3D767680",
+    "#59FFFFFF": "#59000000",
+    "#E61C1C1E": "#F23A3A3C",
+    # greys
+    "#FFC7C7CC": "#FF48484A",
+    "#FFD1D1D6": "#FF3A3A3C",
+    "#FFE3E3E8": "#FF39393D",
+    "#FFE5E5EA": "#FF2C2C2E",
+    "#FFAEAEB2": "#FF636366",
+    # system colours, dark-mode tints
+    "#FF34C759": "#FF30D158",
+    "#FFFF3B30": "#FFFF453A",
+    "#FFFF9500": "#FFFF9F0A",
+    "#FFFFCC00": "#FFFFD60A",
+    "#FF34AADC": "#FF64D2FF",
+}
+
+# Keys whose dark value does not follow from the table above.
+DARK_OVERRIDES = {
+    "windowBackgroundWhite": "#FF15171D",
+    "chat_serviceBackgroundSelected": "#80000000",
+    "chat_outSentCheckRead": "#FF9FCBFF",
+    "chat_outSentCheckReadSelected": "#FF9FCBFF",
+    "chat_outFileBackground": "#33FFFFFF",
+    "chat_outAudioSeekbar": "#40FFFFFF",
+    "chat_outVoiceSeekbar": "#40FFFFFF",
+    "chat_outAudioProgress": "#FF1E58C8",
+    "chat_wallpaper": "#FF0A0C14",
+    "chat_unreadMessagesStartText": "#FF64D2FF",
+    "chat_textSelectBackground": "#590A84FF",
+    "listSelectorSDK21": "#1FFFFFFF",
+}
+
+LIGHT_WALLPAPER = dict(
+    base=(238, 243, 251), sheen=18, blobs=[
         ((0.15, 0.12), 0.55, (170, 205, 255)),   # sky blue
         ((0.90, 0.30), 0.50, (214, 190, 255)),   # lavender
         ((0.10, 0.62), 0.50, (176, 236, 228)),   # mint
         ((0.85, 0.85), 0.60, (255, 210, 228)),   # blush
         ((0.50, 0.45), 0.35, (255, 238, 214)),   # peach glow
-    ]
+    ])
+
+DARK_WALLPAPER = dict(
+    base=(9, 11, 20), sheen=10, blobs=[
+        ((0.15, 0.12), 0.55, (24, 62, 150)),     # deep blue
+        ((0.90, 0.30), 0.50, (82, 38, 140)),     # violet
+        ((0.10, 0.62), 0.50, (12, 92, 96)),      # teal
+        ((0.85, 0.85), 0.60, (120, 30, 84)),     # magenta
+        ((0.50, 0.45), 0.35, (36, 44, 92)),      # indigo glow
+    ])
+
+
+def dark_colours():
+    d = {k: DARK_REMAP.get(v, v) for k, v in C.items()}
+    d.update(DARK_OVERRIDES)
+    return d
+
+
+def make_wallpaper(base, blobs, sheen, w=1080, h=2340, seed=26):
+    """Soft blurred colour blobs on a plain base: the 'liquid' backdrop."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    img = np.ones((h, w, 3), np.float32) * np.array(base, np.float32)
     for (cx, cy), r, col in blobs:
         cx, cy = cx * w, cy * h
         rad = r * w
@@ -437,8 +525,8 @@ def make_wallpaper(w=1080, h=2340, seed=26):
         a = np.exp(-d2 * 1.6)[..., None] * 0.85
         img = img * (1 - a) + np.array(col, np.float32) * a
     # glossy diagonal sheen
-    sheen = np.clip(1 - np.abs((xx / w - yy / h * 0.45) - 0.35) * 3.0, 0, 1)
-    img += (sheen ** 3)[..., None] * 18
+    band = np.clip(1 - np.abs((xx / w - yy / h * 0.45) - 0.35) * 3.0, 0, 1)
+    img += (band ** 3)[..., None] * sheen
     im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
     im = im.filter(ImageFilter.GaussianBlur(40))
     # subtle film grain stops banding on AMOLED/LCD panels
@@ -449,16 +537,22 @@ def make_wallpaper(w=1080, h=2340, seed=26):
     return im, buf.getvalue()
 
 
-def main():
-    lines = [f"{k}={v}" for k, v in C.items()]
-    im, jpg = make_wallpaper()
-    im.resize((360, 780)).save(os.path.join(HERE, "wallpaper_preview.jpg"), quality=85)
-    with open(OUT, "wb") as f:
-        f.write(("\n".join(lines) + "\n").encode())
+def write_theme(name, colours, wallpaper, preview):
+    out = os.path.join(HERE, name)
+    im, jpg = make_wallpaper(**wallpaper)
+    im.resize((360, 780)).save(os.path.join(HERE, preview), quality=85)
+    with open(out, "wb") as f:
+        f.write(("\n".join(f"{k}={v}" for k, v in colours.items()) + "\n").encode())
         f.write(b"WPS\n")
         f.write(jpg)
         f.write(b"\nWPE\n")
-    print(f"wrote {OUT}: {len(C)} colour keys, wallpaper {len(jpg)//1024} KiB")
+    print(f"wrote {out}: {len(colours)} colour keys, wallpaper {len(jpg)//1024} KiB")
+
+
+def main():
+    write_theme("LiquidGlassLight.attheme", C, LIGHT_WALLPAPER, "wallpaper_preview.jpg")
+    write_theme("LiquidGlassDark.attheme", dark_colours(), DARK_WALLPAPER,
+                "wallpaper_preview_dark.jpg")
 
 
 if __name__ == "__main__":
